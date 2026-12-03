@@ -1,0 +1,22 @@
+{{ include "free5gc-em.fullname" . }} {{ .Chart.AppVersion }} is deployed.
+
+Image:   {{ include "free5gc-em.image" . }}
+NRF:     {{ include "free5gc-em.nrfUri" . }} (registered as an AF at {{ include "free5gc-em.registerAddress" . }})
+MongoDB: from Secret {{ include "free5gc-em.mongodbSecretName" . }} (MONGODB_URI)
+
+TEP has no authentication and returns subscriber credentials: keep it behind network-level access control.
+
+API (in-cluster), the base URL for TEP clients such as camara-tep (TEP_BASE_URL):
+  http://{{ include "free5gc-em.fullname" . }}.{{ .Release.Namespace }}:{{ .Values.service.port }}/tep-api/v1
+  e.g. GET  .../tep-api/v1/subscriber
+
+On free5GC, AS sessions with QoS, quality profiles and swaps answer 501 (see the README). After v4.3.0, location
+needs the NRF's OAuth2 off: the AMF then lets only a GMLC or UDM use Namf_Location.
+
+Swagger UI (the TEP spec):
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "free5gc-em.fullname" . }} {{ .Values.service.port }}
+  open http://localhost:{{ .Values.service.port }}/
+
+Health and metrics (management port, not exposed by the ingress):
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "free5gc-em.fullname" . }} {{ .Values.service.managementPort }}
+  curl http://localhost:{{ .Values.service.managementPort }}/actuator/health

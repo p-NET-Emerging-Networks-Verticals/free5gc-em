@@ -1,0 +1,143 @@
+replicaCount: 2
+
+image:
+  repository: docker.io/pnetrepo/free5gc-em
+  # Defaults to the chart appVersion (the git tag the chart was released from)
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  # TEP (/tep-api)
+  port: 8080
+  # Actuator (health, info, prometheus); never routed through the ingress
+  managementPort: 8081
+
+# TEP is a trusted internal API with no authentication (see the spec's trust model): only expose it
+# behind network-level access control.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: tep.example.local
+      paths:
+        - path: /tep-api
+          pathType: Prefix
+  tls: []
+
+# The free5GC database: the subscriber collections its webconsole writes, plus this app's cells.
+# The default is the MongoDB of the free5gc-helm charts.
+mongodb:
+  # A Secret with a MONGODB_URI key. When empty, the chart creates one from mongodb.uri
+  existingSecret: ""
+  uri: mongodb://mongodb:27017/free5gc
+
+# The free5GC NRF. Each pod registers with it as an AF (as the webconsole does), gets its OAuth2 access tokens
+# from it, and finds the AMF and SMF through it. uri and registerAddress may be templates,
+# e.g. "http://{{ .Release.Name }}-nrf-nnrf:8000".
+nrf:
+  # The NRF's API root; the default is the NRF Service of the free5gc-helm charts
+  uri: http://nrf-nnrf:8000
+  # The NF instance id (a UUID v4) every pod registers with. Empty: each pod a new one at every start
+  nfInstanceId: ""
+  # The address in this app's NF profile. Empty: this release's Service
+  registerAddress: ""
+
+# Application settings, rendered into a ConfigMap and passed as environment variables
+config:
+  # The AMF's and SMF's API roots (e.g. http://amf-namf:80), instead of finding them through the NRF
+  amfUrl: ""
+  smfUrl: ""
+  # For every call to the NRF, AMF and SMF
+  connectTimeout: 2s
+  readTimeout: 5s
+  # The PLMN (MCC + MNC) a new subscriber's data is stored under, unless its extensions.servingPlmnId says otherwise
+  servingPlmnId: "20893"
+  logFormat: ecs
+  # One log line per API request; false turns it off
+  accessLogEnabled: true
+  springdocEnabled: true
+  shutdownTimeout: 20s
+  javaToolOptions: "-XX:MaxRAMPercentage=75"
+  # Further settings, added to the ConfigMap as ENV_NAME: value
+  extra: {}
+
+# The home PLMNs, each as MCC + MNC with the MNC at its own length ("20893", or "310410" for a 3-digit MNC). A UE
+# served by any other PLMN is roaming: the subscriber status's roaming. List the home PLMN and any others to treat
+# as home. Empty: the status has no roaming.
+homePlmns: []
+#  - "20893"
+
+# Extra environment for the container, e.g. secrets
+extraEnv: []
+extraEnvFrom: []
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    memory: 768Mi
+
+# Must exceed config.shutdownTimeout plus the preStop delay
+terminationGracePeriodSeconds: 35
+preStopSleepSeconds: 5
+
+probes:
+  startup:
+    periodSeconds: 3
+    failureThreshold: 40
+  liveness:
+    periodSeconds: 10
+    failureThreshold: 3
+  readiness:
+    periodSeconds: 5
+    failureThreshold: 3
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  labels: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

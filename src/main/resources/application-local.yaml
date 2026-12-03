@@ -1,0 +1,25 @@
+# Developer conveniences; activate with SPRING_PROFILES_ACTIVE=local
+# Defaults for a single-host free5GC install (each NF on its own 127.0.0.x, as in free5gc/config)
+spring:
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://127.0.0.1:27017/free5gc}
+
+free5gc:
+  nrf:
+    uri: ${NRF_URI:http://127.0.0.10:8000}
+  # Found through the NRF; set these to skip discovery
+  amf-url: ${AMF_URL:}
+  smf-url: ${SMF_URL:}
+
+tep:
+  # free5GC's sample PLMN: a UE served by any other is roaming
+  home-plmns:
+    - "20893"
+
+logging:
+  structured:
+    format:
+      console: ""
+  level:
+    gr.pnet.em: DEBUG
+    org.springframework.web.client: DEBUG

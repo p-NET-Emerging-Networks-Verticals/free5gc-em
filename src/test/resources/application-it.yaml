@@ -1,0 +1,10 @@
+# The integration tests' configuration (profile "it", see IntegrationTest)
+tep:
+  # The AMF fixtures' UE is in PLMN 20893
+  home-plmns:
+    - "20893"
+
+free5gc:
+  serving-plmn-id: "20893"
+  nrf:
+    retry-interval: 200ms

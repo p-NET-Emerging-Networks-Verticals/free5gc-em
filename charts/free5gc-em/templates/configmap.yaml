@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "free5gc-em.fullname" . }}
+  labels:
+    {{- include "free5gc-em.labels" . | nindent 4 }}
+data:
+  SERVER_PORT: "8080"
+  MANAGEMENT_PORT: "8081"
+  NRF_URI: {{ include "free5gc-em.nrfUri" . | quote }}
+  NF_INSTANCE_ID: {{ .Values.nrf.nfInstanceId | quote }}
+  REGISTER_ADDRESS: {{ include "free5gc-em.registerAddress" . | quote }}
+  AMF_URL: {{ tpl .Values.config.amfUrl . | quote }}
+  SMF_URL: {{ tpl .Values.config.smfUrl . | quote }}
+  NF_CONNECT_TIMEOUT: {{ .Values.config.connectTimeout | quote }}
+  NF_READ_TIMEOUT: {{ .Values.config.readTimeout | quote }}
+  SERVING_PLMN_ID: {{ toString .Values.config.servingPlmnId | quote }}
+  # tep.home-plmns, comma-separated; empty: no roaming in the status
+  TEP_HOMEPLMNS: {{ include "free5gc-em.homePlmns" . | quote }}
+  LOG_FORMAT: {{ .Values.config.logFormat | quote }}
+  ACCESS_LOG_ENABLED: {{ .Values.config.accessLogEnabled | quote }}
+  SPRINGDOC_ENABLED: {{ .Values.config.springdocEnabled | quote }}
+  SHUTDOWN_TIMEOUT: {{ .Values.config.shutdownTimeout | quote }}
+  JAVA_TOOL_OPTIONS: {{ .Values.config.javaToolOptions | quote }}
+  {{- /* Any further setting, as ENV_NAME: value */}}
+  {{- range $key, $value := .Values.config.extra }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}

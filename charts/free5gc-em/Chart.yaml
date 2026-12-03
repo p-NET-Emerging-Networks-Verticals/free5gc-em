@@ -1,0 +1,12 @@
+apiVersion: v2
+# <name>-chart: helm push names the Docker Hub repository after the chart, so the chart doesn't land in the image's
+# repository (pnetrepo/free5gc-em). Kubernetes resources drop the suffix (free5gc-em.name).
+name: free5gc-em-chart
+description: TEP API server for free5GC, with subscribers in the free5GC database and UE status and location from its AMF and SMF
+type: application
+# Overwritten by CI at package time: version = git tag without "v", appVersion = git tag
+version: 1.0.0
+appVersion: "v1.0.0"
+keywords:
+  - tep
+  - free5gc

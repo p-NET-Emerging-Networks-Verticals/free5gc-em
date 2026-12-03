@@ -1,0 +1,95 @@
+spring:
+  application:
+    name: free5gc-em
+  lifecycle:
+    timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:20s}
+  jackson:
+    default-property-inclusion: non_null
+  mongodb:
+    # The free5GC database: the subscriber collections its webconsole writes, plus this app's cells
+    uri: ${MONGODB_URI:mongodb://localhost:27017/free5gc}
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  # The specs under static/openapi/
+  mime-mappings:
+    yaml: application/yaml
+
+# The home PLMNs, under tep.home-plmns, are a list of MCC + MNC (e.g. - "20893"): a UE served by any other PLMN
+# is roaming. Without them, the subscriber status has no roaming.
+
+em:
+  # One log line per request (method, path, status, route, duration, exception); actuator, Swagger UI and the
+  # spec files are left out (em.access-log.exclude)
+  access-log:
+    enabled: ${ACCESS_LOG_ENABLED:true}
+
+free5gc:
+  nrf:
+    # This app registers with the NRF as an AF, and finds the AMF and SMF through it
+    uri: ${NRF_URI:http://127.0.0.10:8000}
+    # A UUID v4; a new one on every start when empty
+    nf-instance-id: ${NF_INSTANCE_ID:}
+    # How the core reaches this app (an IPv4 address or an FQDN), for its NF profile; optional
+    register-address: ${REGISTER_ADDRESS:}
+    retry-interval: ${NRF_RETRY_INTERVAL:2s}
+  # The AMF's and SMF's API roots (e.g. http://127.0.0.18:8000), instead of finding them through the NRF
+  amf-url: ${AMF_URL:}
+  smf-url: ${SMF_URL:}
+  connect-timeout: ${NF_CONNECT_TIMEOUT:2s}
+  read-timeout: ${NF_READ_TIMEOUT:5s}
+  # The PLMN a new subscriber's data is stored under, unless its extensions.servingPlmnId says otherwise
+  serving-plmn-id: ${SERVING_PLMN_ID:20893}
+
+# Actuator lives on its own port so it is never exposed through the public ingress
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        # Without Mongo nothing can be answered; take the pod out of the Service until it's back
+        readiness:
+          include: readinessState,mongo
+  info:
+    java:
+      enabled: true
+
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:ecs}
+  pattern:
+    # The request's x-correlator on every plain-text line; ECS lines carry it as the correlator field
+    correlation: "[%X{correlator:-}] "
+  level:
+    # Unmatched paths are in the access log already, masked; this logger would print them raw
+    org.springframework.web.servlet.PageNotFound: error
+    # The generated models put @Valid on a list or map as well as on its element type, and Hibernate Validator
+    # warns (HV000271) that the first is deprecated. The second already does the validation.
+    org.hibernate.validator.internal.metadata.aggregated.CascadingMetaDataBuilder: ERROR
+
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:true}
+  # Swagger UI shows the TEP spec itself (static/openapi/, with the 3GPP file it references),
+  # not the docs springdoc derives from the controllers
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:true}
+    path: /
+    urls:
+      - name: TEP API
+        url: /openapi/tep-api.openapi.yaml
+      - name: 3GPP AsSessionWithQoS (TS 29.122)
+        url: /openapi/TS29122_AsSessionWithQoS_Bundle.openapi.yaml
+    urls-primary-name: TEP API
+    # list the endpoints within each tag alphabetically (by path, then method)
+    operations-sorter: alpha

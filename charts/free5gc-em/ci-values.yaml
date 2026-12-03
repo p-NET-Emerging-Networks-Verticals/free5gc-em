@@ -1,0 +1,36 @@
+# Turns every optional template on so `helm lint` / `helm template` cover them in CI
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: tep.ci.local
+      paths:
+        - path: /tep-api
+          pathType: Prefix
+  tls:
+    - hosts:
+        - tep.ci.local
+      secretName: tep-tls
+autoscaling:
+  enabled: true
+serviceMonitor:
+  enabled: true
+imagePullSecrets:
+  - name: registry-pull
+extraEnv:
+  - name: EXAMPLE
+    value: "1"
+mongodb:
+  existingSecret: free5gc-mongodb-uri
+nrf:
+  uri: "http://{{ .Release.Name }}-nrf-nnrf:8000"
+  nfInstanceId: 3f1e9c7a-2b4d-4e6f-8a1b-9c0d2e3f4a5b
+  registerAddress: 10.0.0.7
+config:
+  amfUrl: http://amf-namf:80
+  smfUrl: http://smf-nsmf:80
+  extra:
+    EXAMPLE_SETTING: "1"
+homePlmns:
+  - "20893"
+  - 310410
