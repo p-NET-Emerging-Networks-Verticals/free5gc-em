@@ -1,5 +1,10 @@
 # free5gc-em
 
+> [!NOTE]
+> Part of **TEP (Telco Exposure & Programmability)**, which exposes 5G cores to applications through standard [CAMARA](https://camaraproject.org/) APIs. Start with the **[TEP documentation](https://p-net-emerging-networks-verticals.github.io/tep-architecture/)**: what TEP is, how its repositories fit together, and how to deploy it.
+>
+> This repository is the free5GC **element manager**: it serves the TEP API from free5GC's data and network functions. See [free5GC implementation](https://p-net-emerging-networks-verticals.github.io/tep-architecture/free5gc/) and [Element managers](https://p-net-emerging-networks-verticals.github.io/tep-architecture/element-managers/).
+
 The free5GC side of **TEP** (Telco Exposure & Programmability): one Spring Boot app whose only northbound entrypoint is the TEP API, `/tep-api/v1`. It serves subscribers, their real-time status and location, and cells, straight from the free5GC database and network functions.
 
 What free5GC can't support answers **501** with a problem that says why: AS sessions with QoS, quality profiles, and SIM and device swaps. See [What answers 501, and why](#what-answers-501-and-why).
